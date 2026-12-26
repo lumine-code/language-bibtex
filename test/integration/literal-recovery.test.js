@@ -1,15 +1,12 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("Literal recovery in bibtex", () => {
   let editor;
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-bibtex");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("text.bibtex"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-bibtex", "text.bibtex");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-  afterEach(() => editor?.destroy());
 
   async function enterAfter(source, columns) {
     editor.setText(source);
