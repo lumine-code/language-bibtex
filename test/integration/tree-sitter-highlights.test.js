@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const HIGHLIGHTS_PATH = path.join(__dirname, "..", "grammars", "bibtex-highlights.scm");
+const HIGHLIGHTS_PATH = path.join(__dirname, "../..", "grammars", "bibtex-highlights.scm");
 
 describe("BibTeX Tree-sitter highlights", () => {
   let editor;
@@ -24,9 +26,12 @@ describe("BibTeX Tree-sitter highlights", () => {
     editor.setText(lines.join("\r\n"));
     await editor.getBuffer().languageMode.ready;
     const delimiterColumn = editor.lineTextForBufferRow(3000).lastIndexOf(",");
-    expect(
-      editor.scopeDescriptorForBufferPosition([3000, delimiterColumn]).getScopesArray(),
-    ).toContain("punctuation.separator.delimiter.bibtex");
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([3000, delimiterColumn])
+        .getScopesArray()
+        .includes("punctuation.separator.delimiter.bibtex"),
+    );
     const queryCaptures = (await editor.getGrammar().getQuery("highlightsQuery")).captures(
       editor.languageMode.tree.rootNode,
       {
@@ -36,24 +41,26 @@ describe("BibTeX Tree-sitter highlights", () => {
     );
     const captures = queryCaptures;
 
-    expect(captures.length).toBeLessThanOrEqual(100);
-    expect(
+    assert.ok(captures.length <= 100);
+    assert.equal(
       captures.every(
         (capture) =>
           capture.node.startPosition.row >= 3000 && capture.node.startPosition.row < 3006,
       ),
-    ).toBe(true);
-    expect(
+      true,
+    );
+    assert.equal(
       captures.some(
         (capture) =>
           capture.name === "punctuation.separator.delimiter.bibtex" &&
           capture.node.startPosition.row === 3000,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).toContain("(#is? test.childOfType entry)");
-    expect(query).not.toMatch(/\(entry\s+[",{(]/);
+    assert.ok(query.includes("(#is? test.childOfType entry)"));
+    assert.doesNotMatch(query, /\(entry\s+[",{(]/);
   });
 
   it("keeps command braces local inside a 6000-word command", async () => {
@@ -64,14 +71,20 @@ describe("BibTeX Tree-sitter highlights", () => {
     editor = await lumine.workspace.open("large-command.bib");
     editor.setText(lines.join("\r\n"));
     await editor.getBuffer().languageMode.ready;
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
 
     const openingColumn = editor.lineTextForBufferRow(1).lastIndexOf("{");
-    expect(editor.scopeDescriptorForBufferPosition([1, openingColumn]).getScopesArray()).toContain(
-      "punctuation.definition.arguments.begin.bracket.curly.bibtex",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([1, openingColumn])
+        .getScopesArray()
+        .includes("punctuation.definition.arguments.begin.bracket.curly.bibtex"),
     );
-    expect(editor.scopeDescriptorForBufferPosition([6002, 0]).getScopesArray()).toContain(
-      "punctuation.definition.arguments.end.bracket.curly.bibtex",
+    assert.ok(
+      editor
+        .scopeDescriptorForBufferPosition([6002, 0])
+        .getScopesArray()
+        .includes("punctuation.definition.arguments.end.bracket.curly.bibtex"),
     );
 
     const startRow = 2998;
@@ -84,15 +97,16 @@ describe("BibTeX Tree-sitter highlights", () => {
       },
     );
     const captures = queryCaptures;
-    expect(captures.length).toBeLessThanOrEqual(24);
-    expect(
+    assert.ok(captures.length <= 24);
+    assert.equal(
       captures.every(
         ({ node }) => node.startPosition.row >= startRow && node.startPosition.row < endRow,
       ),
-    ).toBe(true);
+      true,
+    );
 
     const query = fs.readFileSync(HIGHLIGHTS_PATH, "utf8");
-    expect(query).not.toMatch(/\(command\s+"\{"/);
-    expect(query.match(/#is\? test\.childOfType command/g)?.length).toBe(2);
+    assert.doesNotMatch(query, /\(command\s+"\{"/);
+    assert.equal(query.match(/#is\? test\.childOfType command/g)?.length, 2);
   });
 });

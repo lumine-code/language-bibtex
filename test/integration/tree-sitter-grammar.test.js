@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 // Asserts the scopes the grammar actually produces, using the fixture beside
@@ -13,7 +15,7 @@ describe("BibTeX Tree-sitter grammar", () => {
   });
 
   it("tokenizes the fixture", async () => {
-    await runGrammarTests(path.join(__dirname, "fixtures", "sample.bib"), /%/);
+    await runGrammarTests(path.join(__dirname, "../../spec/fixtures", "sample.bib"), /%/);
   });
 
   // The grammar used to live in language-latex. Consumers such as ide-texlab
@@ -22,8 +24,8 @@ describe("BibTeX Tree-sitter grammar", () => {
   // which grammar wins for a .bib file.
   it("keeps the text.bibtex scope for .bib files", () => {
     for (const filePath of ["references.bib", "references.bibtex"]) {
-      expect(lumine.grammars.selectGrammar(filePath, "").scopeName).toBe("text.bibtex");
+      assert.equal(lumine.grammars.selectGrammar(filePath, "").scopeName, "text.bibtex");
     }
-    expect(lumine.grammars.grammarForScopeName("text.bibtex")).toBeTruthy();
+    assert.ok(lumine.grammars.grammarForScopeName("text.bibtex"));
   });
 });
